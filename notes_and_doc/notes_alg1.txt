@@ -1,0 +1,181 @@
+#
+#
+#   WHAT IS THIS FILE AND WHY DOES IT EXIST?
+#
+#       so far I have implemented the first two algorithms. the 
+#       issue is I have not understood much when implementing them.
+#       I read the algorithms and the matlab code and used claude
+#       to help me get them transformed into (running) python code.
+#       since this is a thesis, I need to have a proper understanding
+#       of what works how and why.
+#
+#       This file thus serves the purpose of me taking notes
+#       as to what a function or algorithm does in detail.
+#       In many instances I will have asked Claude to explain
+#       to me what is going on and why. Of course this information
+#       will be verified against other sources
+
+
+#####   ALGORITHM 1     #####
+#
+# Lawson and Hanson Nonnegative Least Squares
+# LH-NNLS
+#
+# Pseudocode:
+#
+# [1]	:	Z = {1, …, K}, P = ∅
+# [2]	:	h = 0
+# [3]	:	r = x − W·h
+# [4]	:	a = Wᵀ·r
+# [5]	:	while |Z| > 0 and ∃ i ∈ Z : a_i > 0 do
+# [6]	:	    i* = arg max a
+# [7]	:	    Z ← Z \ {i*}
+# [8]	:	    P ← P ∪ {i*}
+# [9]	:	    z_P = (W_P)† · x
+# [10]	:	    z_Z = 0
+# [11]	:	    while ∃ j ∈ P : z_j < 0 do
+# [12]	:	        α = min_{k ∈ P, z_k < 0} h_k / (h_k − z_k)
+# [13]	:	        h ← h + α·(z − h)
+# [14]	:	        Z ← {i | h_i = 0}
+# [15]	:	        P ← {i | h_i > 0}
+# [16]	:	        z_P = (W_P)† · x
+# [17]	:	        z_Z = 0
+# [18]	:	    end while
+# [19]	:	    h ← z
+# [20]	:	    r = x − W·h
+# [21]	:	    a = Wᵀ·r
+# [22]	:	end while
+#
+# Start of Notes:
+#
+###
+#
+# [1] creates two sets, Z (= {1, ..., K}) & P (= {}). Z is initialized with K entries 
+# and K entries come from matrix W being of dimensions D x K (== D rows x K columns). 
+# The two sets basically just keep track of which entries of h are active/inavtive.
+# Z is the active set (h_i = 0 // aka the columns of W not in use) while
+# P is the passive set (usually h_i > 0 unless directly after i* -> P and computed
+# via least squares). |P| is the number of non-zeroes values in h
+# 
+# In the implementation, both these sets are used as boolean masks and are complement.
+# 
+###
+#
+# [2] initializes vector h to 0.
+# We are trying to find the vector h which makes W*h as close to x as possible
+#
+###
+#
+# [3] computes the residual error r
+# r = x - W*h
+#
+# demonstrates the gap between current reconstruction and target (/objective)
+#
+###
+#
+# [4] computes the negative gradient of the error a from residual error
+# a = Wᵀr
+#
+# a_i > 0 ---> increasing h_i REDUCES the error
+# a_i < 0 ---> increasing h_i INCREASES the error
+# a_i = 0 ---> h_i does nothing (in first order)
+#
+###
+#
+# [5] outer while loop with condition |Z| > 0 && there exists i in Z s.t. a_i > 0
+# basically means this loop runs while there is still a value in the active set
+# and the gradient of that value is below 0 (a_i is negative gradient)
+# -> aka there is a decrease in direction a_i
+#
+####
+##
+## [6] i* is the direction with the largest negative gradient
+## i* = arg max a
+## restricted to i in Z since i in P are 0
+##
+####
+##
+## [7] remove i* from Z (set its mask index to False)
+##
+####
+##
+## [8] add i* to P (set its mask index to True)
+##
+####
+##
+## [9] candidate solution z (= z_P && z_Z)
+## z_P = W_P†x
+## solves ordinary least squares using only columns of W in P (= W_P)
+## (using LS because faster & more stable than pseudo inverse W†)
+##
+####
+##
+## [10] z_Z = 0
+## sets entries of z NOT in P (== in active set Z) to 0
+##
+####
+##
+## [11] inner while loop corrects the tentative possibly infeasible (negative) solution
+## to a feasible one.
+## while ∃ j ∈ P : z_j < 0
+## the condition (in standard NNLS) is 
+## 'is there a j for which z_j is negative?' if yes -> run inner loop
+##                                           if no  -> skip/goto [19]
+##
+#####
+###
+### [12]  α = min_{k ∈ P, z_k < 0} h_k / (h_k − z_k)
+### α (alpha) is the fraction of the distance on the line from h to z // (0 <= α < 1)
+### goes over all values in the FILTERED (=only neg) set P and takes the MINIMUM value
+###
+#####
+###
+### [13] h ← h + α·(z − h)
+###
+### update h to be h PLUS the newly calculated step size (alpha) along the line h -> z
+###
+#####
+###
+### [14] Z ← {i | h_i = 0}
+### set entries in Z where h_i = 0
+###
+#####
+###
+### [15] P ← {i | h_i > 0}
+### set entries in P where h_i > 0
+###
+#####
+###
+### [16] z_P = (W_P)† · x
+### Linear regression only using the columns in P and set z_P
+###
+#####
+###
+### [17] z_Z = 0
+### all entries of z not in P (== z in Z) set to 0
+###
+#####
+###
+### [18] end inner while loop
+###
+#####
+##
+## [19] h <- z
+## write z to h
+##
+####
+##
+## [20] r = x − W·h
+## compute updated residual error
+##
+####
+##
+## [21] a = Wᵀ·r
+## update negative gradient (a)
+##
+####
+##
+## [22] end outer while loop
+## program ends afterwards
+##
+####
