@@ -3,7 +3,7 @@
 
 import numpy as np
 from scipy.optimize import nnls as scipy_nnls
-from sparse_coding import nnls
+from source.sparse_coding import nnls
 
 rng = np.random.default_rng(0)
 for trial in range(200):
