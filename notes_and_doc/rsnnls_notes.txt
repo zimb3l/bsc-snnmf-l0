@@ -1,0 +1,78 @@
+#
+#
+#   WHAT IS THIS FILE AND WHY DOES IT EXIST?
+#
+#       so far I have implemented the first two algorithms (alg1 & 4). 
+#       the issue is I have not understood much when implementing them.
+#       I read the algorithms and the matlab code and used claude
+#       to help me get them transformed into (running) python code.
+#       since this is a thesis, I need to have a proper understanding
+#       of what works how and why.
+#
+#       This file thus serves the purpose of me taking notes
+#       as to what a function or algorithm does in detail.
+#       In many instances I will have asked Claude to explain
+#       to me what is going on and why. Of course this information
+#       will be verified against other sources
+
+
+#####   ALGORITHM 4     #####
+#
+# Reverse Sparse Nonnegative Least Squares
+# rsNNLS
+#
+# Pseudocode:
+#
+# [1]	:	h = NNLS(x, W)
+# [2]	:	Z = {i | h_i = 0}, P = {i | h_i > 0}
+# [3]	:	while ‖h‖₀ > L do
+# [4]	:	    j = arg min_{i ∈ P} h_i
+# [5]	:	    h_j ← 0
+# [6]	:	    Z ← Z ∪ {j}
+# [7]	:	    P ← P \ {j}
+# [8]	:	    Perform steps 9–19 of Algorithm 1.
+# [9]	:	end while
+#
+# Start of Notes:
+#
+###
+#
+# [1] run regular NNLS (alg 1)
+#
+###
+#
+# [2] set Z, P
+# Z = entries i of h with h_i = 0
+# P = entries i of h with h_i > 0
+#
+###
+#
+# [3] start while loop
+# condition 'while number of non-zeroes is greater than L'
+#
+###
+##
+## [4] j = arg min_{i ∈ P} h_i
+## chooses smalles coefficient (since normalized it's direct contrib to reconstruction)
+##
+####
+##
+## [5] set h_j to 0
+##
+####
+##
+## [6] add j to z
+##
+####
+##
+## [7] remove j from P
+##
+####
+##
+## [8] perform steps 9-19 of Algorithm 1
+##
+####
+##
+## [9] end while
+##
+####

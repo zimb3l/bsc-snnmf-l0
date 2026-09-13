@@ -1,3 +1,10 @@
+# Placeholder functions for when I want to introduce functionality at a later time
+def foo():
+    print("foo!\n")
+
+def bar():
+    print("bar!\n")
+
 # Algorithm 1. Active-set NNLS [27].
 # 1:    Z = {1, . . . ,K}, P = ∅
 # 2:    h = 0
@@ -38,7 +45,7 @@
 import numpy as np
 
 
-def nnls(x, W, tol=None):
+def nnls_vector(x, W, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
@@ -66,11 +73,15 @@ def nnls(x, W, tol=None):
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
 
         h, z, P = correct_tentative(x, W, h, z, P, tol)
+        Z = ~P
 
         h = z
         r = x - W @ h
         a = W.T @ r
     return h
+
+# Inner while loop of Alg 1:
+# reused often so written as own func
 
 def correct_tentative(x, W, h, z, P, tol):
 
@@ -92,10 +103,22 @@ def correct_tentative(x, W, h, z, P, tol):
 
     return h, z, P
 
+def nnls(X, W, tol=None):
+    D, N = X.shape
+    K = W.shape[1]
+
+    H = np.zeros((K, N))
+
+    for column in range(N):
+        x = X[:, column]
+        H[:, column] = nnls_vector(x, W, tol)
+
+    return H
+
 # Basically only change is
 # the stopping criterion |P| = L
 
-def snnls(x, W, L, tol=None):
+def snnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
@@ -123,18 +146,38 @@ def snnls(x, W, L, tol=None):
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
 
         h, z, P = correct_tentative(x, W, h, z, P, tol)
+        Z = ~P
 
         h = z
         r = x - W @ h
         a = W.T @ r
-    return h    
+    return h
 
-def rsnnls(x, W, L, tol=None):
+# Dimensions:
+#   X: D x N
+#   W: D x K
+#   H: K x N
+
+
+def snnls(X, W, L, tol=None):
+    D, N = X.shape
+    K = W.shape[1]
+
+    H = np.zeros((K, N))
+
+    for column in range(N):
+        x = X[:, column]
+        H[:, column] = snnls_vector(x, W, L, tol)
+
+    return H
+
+
+def rsnnls_vector(x, W, L=200, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
     D, K = W.shape
 
-    h = nnls(x, W, tol=tol)
+    h = nnls_vector(x, W, tol=tol)
 
     if tol is None:
         tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
@@ -152,5 +195,74 @@ def rsnnls(x, W, L, tol=None):
         W_P = W[:, P]
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
         h, z, P = correct_tentative(x, W, h, z, P, tol)
+        Z = ~P
+
         h = z
     return h
+
+def rsnnls(X, W, L=200, tol=None):
+    D, N = X.shape
+    K = W.shape[1]
+
+    H = np.zeros((K, N))
+
+    for column in range(N):
+        x = X[:, column]
+        H[:, column] = rsnnls_vector(x, W, L, tol)
+
+    return H
+
+
+###################################################################################
+
+#####   ALGORITHM 2     #####
+#
+# NMF with ℓ⁰-sparseness constraints on the columns of H
+# NMFℓ⁰-H
+#
+# Pseudocode:
+#
+# [1]	:	Initialize W randomly
+# [2]	:	for i = 1 : numIter do
+# [3]	:	    Nonnegative Sparse Coding: Sparsely encode data X, using fixed basis matrix W, resulting in a sparse, nonnegative matrix H.
+# [4]	:	    Basis Matrix Update: Enhance basis matrix W and coding matrix H, maintaining the sparse structure of H.
+# [5]	:	end for
+#
+# Dimensions:
+#   X: D x N
+#   W: D x K
+#   H: K x N
+
+SPARSE_CODERS = {
+    "snnls": snnls,
+    "rsnnls": rsnnls
+}
+
+
+def nmf_l0_h(X, K, L, tol=None, sparse_coder="rsnnls", iterations=420, seed=None):
+    D, N = X.shape
+    rng = np.random.default_rng(seed)
+
+    W = rng.random(D, K)
+
+    H = np.zeros(K, N)
+
+    for i in iterations:
+        # non negative sparse coding
+        # see 3.1.1 (OMP) and beyond
+
+        match sparse_coder:
+            case "rsnnls":
+                H = rsnnls(X, W, L)
+
+            case "snnls":
+                H = snnls(X, W, L, tol)
+
+            case _:
+                raise ValueError(f"unknown sparse coder specified: {sparse_coder!r}")
+            
+        # basis matrix update TODO
+
+        bar()
+    
+    return W
