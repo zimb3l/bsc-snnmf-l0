@@ -233,36 +233,51 @@ def rsnnls(X, W, L=200, tol=None):
 #   W: D x K
 #   H: K x N
 
+# TODO
+def multiplicative(X, Y, Z):
+    foo()
+
+# TODO
+def ANLS(X, Y, Z):
+    bar()
+
 SPARSE_CODERS = {
     "snnls": snnls,
     "rsnnls": rsnnls
 }
 
+BASIS_UPDATES = {
+    "multiplicative" : multiplicative, 
+    "ANLS": ANLS
+}
 
-def nmf_l0_h(X, K, L, tol=None, sparse_coder="rsnnls", iterations=420, seed=None):
+
+# TODO check below if better with switch case because of L in rsnnls
+
+def nmf_l0_h(X, K, L, tol=None, 
+             sparse_coder="rsnnls", basis_update="multiplicative", 
+             iterations=420, seed=None):
+    
     D, N = X.shape
     rng = np.random.default_rng(seed)
 
     W = rng.random(D, K)
 
-    H = np.zeros(K, N)
+    try:
+        coder_fn = SPARSE_CODERS[sparse_coder]
+    except KeyError:
+        raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
+    
+    try:
+        update_fn = BASIS_UPDATES[basis_update]
+    except KeyError:
+        raise ValueError(f"unknown basis update: {basis_update!r}") from None
 
     for i in iterations:
-        # non negative sparse coding
-        # see 3.1.1 (OMP) and beyond
 
-        match sparse_coder:
-            case "rsnnls":
-                H = rsnnls(X, W, L)
+        H = coder_fn(X, W, L, tol)
+        W = update_fn(X, W, H)
 
-            case "snnls":
-                H = snnls(X, W, L, tol)
-
-            case _:
-                raise ValueError(f"unknown sparse coder specified: {sparse_coder!r}")
-            
-        # basis matrix update TODO
-
-        bar()
+        W /= np.linalg.norm(W, axis=0)
     
-    return W
+    return W, H
