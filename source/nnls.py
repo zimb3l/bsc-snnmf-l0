@@ -1,11 +1,16 @@
+### Implements Algorithm 1
+#   -- not yet currently quasi-parallel (fully sequential)
+#      check Kim & Park [30] for more details
+
 import numpy as np
+from . import utils_and_dbg as dbg
 
 
 def nnls_vector(x, W, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
-    D, K = W.shape
+    K = W.shape[1]
 
     P = np.zeros(K, dtype=bool)
     Z = ~P
@@ -58,7 +63,13 @@ def correct_tentative(x, W, h, z, P, tol):
     return h, z, P
 
 def nnls(X, W, tol=None):
-    D, N = X.shape
+
+    if not dbg.is_matrix(X):
+        if dbg.is_vector(X):
+            return nnls_vector(X, W, tol)
+        dbg.error(dbg.Status.DIMENSION_ERROR)
+
+    N = X.shape[1]
     K = W.shape[1]
 
     H = np.zeros((K, N))
@@ -68,6 +79,3 @@ def nnls(X, W, tol=None):
         H[:, column] = nnls_vector(x, W, tol)
 
     return H
-
-# Basically only change is
-# the stopping criterion |P| = L

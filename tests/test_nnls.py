@@ -1,6 +1,7 @@
 ### THIS FILE WAS FULLY WRITTEN BY CLAUDE CODE AS A SIMPLE TEST
 
-
+import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import numpy as np
 from scipy.optimize import nnls as scipy_nnls
 from source.sparse_coding import nnls

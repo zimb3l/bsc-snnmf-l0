@@ -1,5 +1,5 @@
 import numpy as np
-from nnls import nnls, nnls_vector, correct_tentative
+from .nnls import nnls, nnls_vector, correct_tentative
 
 def snnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
@@ -43,7 +43,7 @@ def snnls_vector(x, W, L, tol=None):
 
 
 def snnls(X, W, L, tol=None):
-    D, N = X.shape
+    N = X.shape[1]
     K = W.shape[1]
 
     H = np.zeros((K, N))
@@ -58,7 +58,7 @@ def snnls(X, W, L, tol=None):
 def rsnnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
-    D, K = W.shape
+    K = W.shape[1]
 
     h = nnls_vector(x, W, tol=tol)
 
@@ -84,7 +84,7 @@ def rsnnls_vector(x, W, L, tol=None):
     return h
 
 def rsnnls(X, W, L, tol=None):
-    D, N = X.shape
+    N = X.shape[1]
     K = W.shape[1]
 
     H = np.zeros((K, N))

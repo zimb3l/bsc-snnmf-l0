@@ -1,6 +1,7 @@
 import sparse_coding as sc
 import updates as bu
 import numpy as np
+from .utils_and_dbg import check_basis, check_coder, error
 
 ###################################################################################
 
@@ -27,11 +28,6 @@ import numpy as np
 # above line returns garbage if Z is not a (NxM) MATRIX. DOES NOT WORK FOR VECTORS
 # this is very stupid design in my opinion but I need to adapt.
 
-def is_matrix(M):
-    dim = M.ndim
-    return dim > 0
-
-
 
 # TODO check below if better with switch case because of L in rsnnls
 
@@ -40,21 +36,15 @@ def nmf_l0_h(X, K, L, tol=None,
             basis_update="multiplicative", basis_update_iterations=7, 
             seed=None):
     
-    D, N = X.shape
+    D = X.shape[0]
     rng = np.random.default_rng(seed)
 
     W = rng.random(D, K)
 
-    try:
-        coder_fn = sc.SPARSE_CODERS[sparse_coder]
-    except KeyError:
-        raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
-    
-    try:
-        update_fn = bu.BASIS_UPDATES[basis_update]
-    except KeyError:
-        raise ValueError(f"unknown basis update: {basis_update!r}") from None
+    coder_fn = check_coder(sparse_coder)
 
+    update_fn = check_basis(basis_update)
+    
     for _ in range(iterations):
 
         H = coder_fn(X, W, L, tol)

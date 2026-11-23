@@ -1,0 +1,46 @@
+import sparse_coding as sc
+import updates as bu
+
+from enum import IntEnum
+
+class Status(IntEnum):
+    OK = 0
+    DIMENSION_ERROR = 67
+
+def foo():
+    print("foo!\n")
+
+def bar():
+    print("bar!\n")
+
+def is_matrix(M):
+    dim = M.ndim
+    return dim == 2
+
+def is_vector(M):
+    dim = M.ndim
+    return dim == 1
+
+def error(status_code: int = 0):
+    match status_code:
+        case Status.OK:
+            print(f"Exited with status code {status_code}")
+        case Status.DIMENSION_ERROR:
+            print(f"Exited with status code {status_code}: Input is not a Vector or Matrix")
+        case _:
+            print(f"Unknown status code")
+        
+
+def check_coder(sparse_coder):
+    try:
+        coder_fn = sc.SPARSE_CODERS[sparse_coder]
+    except KeyError:
+        raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
+    return coder_fn
+    
+def check_basis(basis_update):    
+    try:
+        update_fn = bu.BASIS_UPDATES[basis_update]
+    except KeyError:
+        raise ValueError(f"unknown basis update: {basis_update!r}") from None
+    return update_fn
