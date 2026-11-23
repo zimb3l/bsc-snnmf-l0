@@ -2,4 +2,4 @@ go sequentially and fix imports
 then re-do every implemented algorithm
 then we implement nmf_l0-w
 then we bother with quasi-parallel
-then we do 
+then we do TNT-NN for flex
