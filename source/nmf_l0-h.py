@@ -1,5 +1,3 @@
-import sparse_coding as sc
-import updates as bu
 import numpy as np
 from .utils_and_dbg import check_basis, check_coder, error
 

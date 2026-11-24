@@ -1,4 +1,4 @@
-from nnls import nnls
+from .nnls import nnls
 
 # TODO
 def multiplicative(W, X, H, iterations=7, eps=1e-12):

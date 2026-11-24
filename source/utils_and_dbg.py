@@ -1,5 +1,5 @@
-import sparse_coding as sc
-import updates as bu
+from .sparse_coding import SPARSE_CODERS
+from .updates import BASIS_UPDATES
 
 from enum import IntEnum
 
@@ -26,21 +26,21 @@ def error(status_code: int = 0):
         case Status.OK:
             print(f"Exited with status code {status_code}")
         case Status.DIMENSION_ERROR:
-            print(f"Exited with status code {status_code}: Input is not a Vector or Matrix")
+            raise ValueError(f"Exited with status code {status_code}: Input is not a Vector or Matrix")
         case _:
-            print(f"Unknown status code")
+            raise ValueError(f"Unknown status code")
         
 
 def check_coder(sparse_coder):
     try:
-        coder_fn = sc.SPARSE_CODERS[sparse_coder]
+        coder_fn = SPARSE_CODERS[sparse_coder]
     except KeyError:
         raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
     return coder_fn
     
 def check_basis(basis_update):    
     try:
-        update_fn = bu.BASIS_UPDATES[basis_update]
+        update_fn = BASIS_UPDATES[basis_update]
     except KeyError:
         raise ValueError(f"unknown basis update: {basis_update!r}") from None
     return update_fn
