@@ -5,7 +5,7 @@ def snnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
-    D, K = W.shape
+    K = W.shape[1]
 
     P = np.zeros(K, dtype=bool)
     Z = ~P
