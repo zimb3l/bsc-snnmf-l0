@@ -28,7 +28,7 @@ def snnls_vector(x, W, L, tol=None):
         z = np.zeros(K)
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
 
-        h, z, P = correct_tentative(x, W, h, z, P, tol)
+        h, z, P = correct_tentative(x, W, h, z, P)
         Z = ~P
 
         h = z
@@ -77,7 +77,7 @@ def rsnnls_vector(x, W, L, tol=None):
         z = np.zeros(K)
         W_P = W[:, P]
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
-        h, z, P = correct_tentative(x, W, h, z, P, tol)
+        h, z, P = correct_tentative(x, W, h, z, P)
         Z = ~P
 
         h = z
@@ -95,7 +95,6 @@ def rsnnls(X, W, L, tol=None):
 
     return H
     
-
 SPARSE_CODERS = {
     "snnls": snnls,
     "rsnnls": rsnnls

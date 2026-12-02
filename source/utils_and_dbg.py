@@ -1,6 +1,3 @@
-from .sparse_coding import SPARSE_CODERS
-from .updates import BASIS_UPDATES
-
 from enum import IntEnum
 
 class Status(IntEnum):
@@ -32,6 +29,7 @@ def error(status_code: int = 0):
         
 
 def check_coder(sparse_coder):
+    from .sparse_coding import SPARSE_CODERS
     try:
         coder_fn = SPARSE_CODERS[sparse_coder]
     except KeyError:
@@ -39,6 +37,7 @@ def check_coder(sparse_coder):
     return coder_fn
     
 def check_basis(basis_update):    
+    from .updates import BASIS_UPDATES
     try:
         update_fn = BASIS_UPDATES[basis_update]
     except KeyError:
