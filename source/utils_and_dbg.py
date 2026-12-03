@@ -43,3 +43,11 @@ def check_basis(basis_update):
     except KeyError:
         raise ValueError(f"unknown basis update: {basis_update!r}") from None
     return update_fn
+
+def check_W_updates(W_update):
+    from .updates import W_UPDATES
+    try:
+        update_fn = W_UPDATES[W_update]
+    except KeyError:
+        raise ValueError(f"unknown coding update: {W_update!r}") from None
+    return update_fn

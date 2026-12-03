@@ -23,13 +23,8 @@ from .utils_and_dbg import check_basis, check_coder, error, is_vector, is_matrix
 #   W: D x K
 #   H: K x N
 
-# TODO:
-# X, Y  = Z.shape
-# above line returns garbage if Z is not a (NxM) MATRIX. DOES NOT WORK FOR VECTORS
-# this is very stupid design in my opinion but I need to adapt.
-
-
-# TODO check below if better with switch case because of L in rsnnls
+# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
+#       DO VIA UTILS & DBG
 
 def nmf_l0_h(X, K, L, tol=None, 
             sparse_coder="rsnnls", iterations=320, 
@@ -47,6 +42,9 @@ def nmf_l0_h(X, K, L, tol=None,
 
     rng = np.random.default_rng(seed)
 
+    # @ TODO SEVERE:
+    #   ADD NORMALIZATION
+
     W = rng.random((D, K))
 
     coder_fn = check_coder(sparse_coder)
@@ -56,7 +54,7 @@ def nmf_l0_h(X, K, L, tol=None,
     for _ in range(iterations):
 
         H = coder_fn(X, W, L, tol)
-        H, W = update_fn(W, X, H, basis_update_iterations)
+        H, W = update_fn(W, X, H, basis_update_iterations, tol=tol)
 
         #W /= np.linalg.norm(W, axis=0)
     

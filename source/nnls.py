@@ -15,7 +15,7 @@ def nnls_vector(x, W, tol=None):
     P = np.zeros(K, dtype=bool)
     Z = ~P
 
-    # @TODO fix tol scaling with x maybe
+    # @TODO: SCALE TOL WITH DATA
     if tol is None:
         tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
 
@@ -91,6 +91,8 @@ def nnls(X, W, tol=None):
 
     N = X.shape[1]
     K = W.shape[1]
+
+    # @TODO: SCALE TOL WITH DATA
 
     if tol is None:
         tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K

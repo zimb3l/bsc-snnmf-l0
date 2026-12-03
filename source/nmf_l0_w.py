@@ -1,6 +1,7 @@
 import numpy as np
-from .utils_and_dbg import check_basis, check_coder, error, is_vector, is_matrix, Status, foo
+from .utils_and_dbg import error, is_vector, is_matrix, Status, foo, check_W_updates
 from .nnls import nnls
+from .updates import W_UPDATES
 
 ###################################################################################
 
@@ -26,13 +27,12 @@ from .nnls import nnls
 #   W: D x K
 #   H: K x N
 
+# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
+#       DO VIA UTILS & DBG
 
-# TODO mostly still just copied from nmf_l0_h.py instead of what it actually should do
-
-def nmf_l0_w(X, K, L, tol=None, 
-            sparse_coder="rsnnls", iterations=320, 
-            basis_update="multiplicative", basis_update_iterations=16, 
-            seed=None):
+def nmf_l0_w(X, K, L, tol=None, iterations=320, 
+            coding_update="multiplicative", coding_update_iterations=16, 
+            eps=1e-12, seed=None):
 
     X = np.asarray(X, dtype=float)
 
@@ -44,23 +44,19 @@ def nmf_l0_w(X, K, L, tol=None,
     D, N = X.shape
 
     rng = np.random.default_rng(seed)
+    update_fn = check_W_updates(coding_update)
 
     H = rng.random((K, N))
-    W = np.zeros((D, K))
-
-    coder_fn = check_coder(sparse_coder)
-
-    update_fn = check_basis(basis_update)
-    
+    n_zero = max(D - L, 0)
     
     for _ in range(iterations):
 
-        W = coder_fn(X.T, H.T, tol).T
+        W = nnls(X.T, H.T, tol).T
 
         for j in range(K):
-            foo()
+            indices = np.argsort(W[:, j])[:n_zero]
+            W[indices, j] = 0
+        H, W = update_fn(W, X, H, coding_update_iterations, tol=tol, eps=eps)
 
-
-    
     return W, H
 

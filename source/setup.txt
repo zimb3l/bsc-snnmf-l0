@@ -3,3 +3,17 @@ then re-do every implemented algorithm
 then we implement nmf_l0-w
 then we bother with quasi-parallel
 then we do TNT-NN for flex
+
+TODO:
+Claude bugs 6-12:
+6)  updates.py, update order: for NMFℓ⁰-H, Matlab's MU branch updates W first and skips the last H update, and its ANLS branch also skips the last H update. Your numbers will only match Matlab's if the order matches.
+7)  updates.py, in-place changes: ANLS modifies the H you pass in, and ANLS_W modifies the W you pass in.
+8)  nnls.py / sparse_coding.py, input types: nnls raises AttributeError for a list. snnls and rsnnls reject 1-D X even though nnls accepts it, and a 1-D W raises IndexError.
+9)  nnls.py, default tolerance: it uses K, while Matlab uses length(W) = max(D, K). The difference is small but matters for exact comparisons.
+10) nmf_l0_w.py, missing final normalization: Matlab normalizes W's columns and rescales H at the end. You'll need this to compare basis images and sparseness with §4.3.
+11) updates.py, shared tol: a tol you pass explicitly is used for both NNLS problems in ANLS, which have different scales. The default (None) is fine.
+Performance: blocks the §4.2 experiment at full size
+12) The ANLS W step is very slow. At D = 257, K = 250 and N = 100, the W step took 16.6 s and the H step 0.03 s. Scaled up to the paper's size (N = 3749, 10 ANLS rounds), that's about 108 minutes per outer iteration and about 360 hours per (K, L) setting. The MU version takes about 1.2 hours per setting, which is fine. Ways to speed up the W step:
+Precompute HHᵀ and XHᵀ, so each solve is a small |P| × |P| system instead of a least-squares problem with N rows.
+Warm-start each NNLS from the previous W, as Matlab does.
+Later, the fast combinatorial NNLS that's already in setup.txt.

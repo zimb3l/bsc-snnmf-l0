@@ -1,6 +1,9 @@
 import numpy as np
 from .nnls import nnls, nnls_vector, correct_tentative
 
+# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
+#       DO VIA UTILS & DBG
+
 def snnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
@@ -18,6 +21,7 @@ def snnls_vector(x, W, L, tol=None):
 
     a = W.T @ r
 
+    # @TODO: ADD excluded SAFEGUARD
     while (Z & (a > tol)).any() and P.sum() < L:
         i_star = np.argmax(np.where(Z, a, -np.inf))
                            
@@ -64,8 +68,10 @@ def rsnnls_vector(x, W, L, tol=None):
 
     if tol is None:
         tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
-    
-    P = h > tol
+
+    h[ h <= tol ] = 0
+    P = h > 0
+
     Z = ~P
 
     while P.sum() > L:
