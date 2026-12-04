@@ -1,7 +1,6 @@
 import numpy as np
-from .utils_and_dbg import error, is_vector, is_matrix, Status, foo, check_W_updates
+from .utils_and_dbg import error, is_vector, is_matrix, Status, check_W_updates
 from .nnls import nnls
-from .updates import W_UPDATES
 
 ###################################################################################
 

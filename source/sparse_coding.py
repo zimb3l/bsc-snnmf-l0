@@ -1,10 +1,10 @@
 import numpy as np
-from .nnls import nnls, nnls_vector, correct_tentative
+from .nnls import nnls, nnls_vector, correct_tentative, default_tolerance
 
 # @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
 #       DO VIA UTILS & DBG
 
-def snnls_vector(x, W, L, tol=None):
+def snnls_vector(x, W, L, tol=None, max_iter=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
@@ -12,8 +12,9 @@ def snnls_vector(x, W, L, tol=None):
 
     P = np.zeros(K, dtype=bool)
     Z = ~P
+
     if tol is None:
-        tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
+        tol = default_tolerance(x, W)
 
     h = np.zeros(K)
 
@@ -21,16 +22,36 @@ def snnls_vector(x, W, L, tol=None):
 
     a = W.T @ r
 
-    # @TODO: ADD excluded SAFEGUARD
-    while (Z & (a > tol)).any() and P.sum() < L:
-        i_star = np.argmax(np.where(Z, a, -np.inf))
+    if max_iter is None:
+        max_iter = 3 * K
+
+    iterations = 0
+
+    excluded = np.zeros(K, dtype=bool)
+
+    while ((Z & ~excluded) & (a > tol)).any() and P.sum() < L:
+
+        iterations += 1
+
+        # @TODO : maybe add warning
+        if iterations > max_iter:
+            break
+
+        i_star = np.argmax(np.where((Z & ~excluded), a, -np.inf))
                            
         P[i_star] = True
-        Z = ~P
 
         W_P = W[:, P]
         z = np.zeros(K)
         z[P] = np.linalg.lstsq(W_P, x, rcond=None)[0]
+
+        if z[i_star] <= 0:
+            P[i_star] = False
+                 
+            excluded[i_star] = True
+            continue
+        
+        excluded = np.zeros(K, dtype=bool)
 
         h, z, P = correct_tentative(x, W, h, z, P)
         Z = ~P
@@ -66,10 +87,6 @@ def rsnnls_vector(x, W, L, tol=None):
 
     h = nnls_vector(x, W, tol=tol)
 
-    if tol is None:
-        tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
-
-    h[ h <= tol ] = 0
     P = h > 0
 
     Z = ~P

@@ -1,5 +1,4 @@
 from .nnls import nnls
-from .utils_and_dbg import foo
 import numpy as np
 
 def multiplicative(W, X, H, iterations, tol=None, eps=1e-12):

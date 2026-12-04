@@ -6,7 +6,14 @@ import numpy as np
 from . import utils_and_dbg as dbg
 
 
-def nnls_vector(x, W, tol=None):
+def default_tolerance(x, W):
+    D, K = W.shape
+
+    tol = 10 * np.finfo(float).eps * max(D, K) * np.linalg.norm(W, 1) * np.abs(x).max()
+
+    return tol
+
+def nnls_vector(x, W, tol=None, max_iter=None):
     W = np.asarray(W, dtype=float)
     x = np.asarray(x, dtype=float)
 
@@ -15,9 +22,8 @@ def nnls_vector(x, W, tol=None):
     P = np.zeros(K, dtype=bool)
     Z = ~P
 
-    # @TODO: SCALE TOL WITH DATA
     if tol is None:
-        tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
+        tol = default_tolerance(x, W)
 
     h = np.zeros(K)
 
@@ -25,10 +31,21 @@ def nnls_vector(x, W, tol=None):
 
     a = W.T @ r
 
+    if max_iter is None:
+        max_iter = 3 * K
+
+    iterations = 0
+
     excluded = np.zeros(K, dtype=bool)
 
-    # @TODO maybe add max iterations; @TODO fix tol scaling with x maybe
     while ((Z & ~excluded) & (a > tol)).any():
+
+        iterations += 1
+
+        # @TODO : maybe add warning
+        if iterations > max_iter:
+            break
+
         i_star = np.argmax(np.where((Z & ~excluded), a, -np.inf))
                            
         P[i_star] = True
@@ -58,7 +75,6 @@ def correct_tentative(x, W, h, z, P):
 
     K = W.shape[1]
 
-    # @TODO maybe add max iterations
     while (z[P] <= 0 ).any():
         neg = np.zeros(K, dtype=bool)
         neg[P] = z[P] <= 0
@@ -91,12 +107,7 @@ def nnls(X, W, tol=None):
 
     N = X.shape[1]
     K = W.shape[1]
-
-    # @TODO: SCALE TOL WITH DATA
-
-    if tol is None:
-        tol = 10 * np.finfo(W.dtype).eps * np.linalg.norm(W, 1) * K
-    
+  
     H = np.zeros((K, N))
 
     for column in range(N):
