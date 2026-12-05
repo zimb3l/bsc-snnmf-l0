@@ -32,31 +32,44 @@ def nmf_l0_h(X, K, L, tol=None,
             seed=None):
 
     X = np.asarray(X, dtype=float)
+    rng = np.random.default_rng(seed)
 
     if is_vector(X):
         X = X.reshape (-1, 1)
     elif not is_matrix(X):
         error(Status.DIMENSION_ERROR)
-    
+
     D, N = X.shape
+    
+    coder_fn = check_coder(sparse_coder)
+    update_fn = check_basis(basis_update)
 
-    rng = np.random.default_rng(seed)
-
-    # @ TODO SEVERE:
-    #   ADD NORMALIZATION
-
+    # @TODO decide on whether random should be randomly picked or random random (current)
     W = rng.random((D, K))
 
-    coder_fn = check_coder(sparse_coder)
-
-    update_fn = check_basis(basis_update)
+    replacement_candidates = np.flatnonzero(np.linalg.norm(X, axis = 0) > 0)
     
     for _ in range(iterations):
+        norm = np.linalg.norm(W, axis = 0)
+        dead_atoms = (norm == 0)
+        amount_dead = dead_atoms.sum()
+
+        if amount_dead > 0:
+            selected = rng.choice(replacement_candidates, amount_dead, 
+                                  replace = amount_dead > replacement_candidates.size)
+            W[:, dead_atoms] = X[:, selected]
+            norm[dead_atoms] = np.linalg.norm(W[:, dead_atoms], axis = 0)
+
+        W = W / norm
 
         H = coder_fn(X, W, L, tol)
         H, W = update_fn(W, X, H, basis_update_iterations, tol=tol)
 
-        #W /= np.linalg.norm(W, axis=0)
+    norm = np.linalg.norm(W, axis = 0)
+    H[norm == 0] = 0
+    norm[norm == 0] = 1
+    W = W / norm
+    H = H * norm[:, None]
     
     return W, H
 

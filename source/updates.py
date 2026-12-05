@@ -2,12 +2,18 @@ from .nnls import nnls
 import numpy as np
 
 def multiplicative(W, X, H, iterations, tol=None, eps=1e-12):
-
-    # @TODO: SCALE EPS WITH DATA
+        
+    tiny = np.finfo(float).tiny
 
     for _ in range(iterations):
-        H = H * ( (W.T @ X) / (W.T @ W @ H + eps) )
-        W = W * ( (X @ H.T) / (W @ H @ H.T + eps) )
+
+        numerator_H = W.T @ X
+        denominator_H = W.T @ W @ H
+        H = H * ( numerator_H / (denominator_H + max(eps * numerator_H.max(), tiny)) )
+
+        numerator_W = X @ H.T
+        denominator_W = W @ H @ H.T
+        W = W * ( numerator_W / (denominator_W + max(eps * numerator_W.max(), tiny)) )
 
     return H, W
 
