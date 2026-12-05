@@ -44,7 +44,7 @@ def error(status_code: int = 0, value = None):
         case Status.INVALID_UPDATE_ITERATIONS:
             raise ValueError(f"Exited with status code {status_code}: Update iteration count must be an integer >= 1, got {value!r}")
         case Status.INVALID_MAX_ITER:
-            raise ValueError(f"Exited with status code {status_code}: Maximum iteration count must be an integer >= 1, got {value!r}")
+            raise ValueError(f"Exited with status code {status_code}: Maximum iteration count must be None or an integer >= 1, got {value!r}")
         case Status.INVALID_K:
             raise ValueError(f"Exited with status code {status_code}: K must be an integer >= 1, got {value!r}")
         case Status.INVALID_TOLERANCE:
@@ -142,7 +142,7 @@ def valid_X(X):
             raise TypeError
         
         X = np.asarray(X, dtype=float)
-        
+
     except (TypeError, ValueError):
         error(Status.INVALID_X_NUMERIC)
 
