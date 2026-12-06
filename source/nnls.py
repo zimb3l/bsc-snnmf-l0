@@ -204,7 +204,7 @@ def _nnls_gram(Y, A, tol=None, H0=None):
         else:
             h0 = H0[:, n]
 
-        H[:, n] = nnls_gram_vector(G, B[:, n], tol, h0)
+        H[:, n] = nnls_gram_vector(G, B[:, n], t, h0)
 
     return H
 
