@@ -2,9 +2,13 @@ from enum import IntEnum
 from numbers import Integral, Real
 import math
 import numpy as np
+import warnings
 
 class Status(IntEnum):
+    ### OK
     OK = 0
+
+    ### ERRORS
     INVALID_L = 3
     INVALID_ITERATIONS = 4
     INVALID_UPDATE_ITERATIONS = 5
@@ -17,7 +21,18 @@ class Status(IntEnum):
     INVALID_X_FINITE = 12
     INVALID_X_NEGATIVE = 13
     INVALID_X_ZERO = 14
-    INVALID_X_DIMENSION = 67
+    INVALID_X_DIMENSION = 15
+    INVALID_W_NUMERIC = 16
+    INVALID_W_DIMENSION = 17
+    INVALID_W_EMPTY = 18
+    INVALID_W_FINITE = 19
+    INVALID_XW_ROWS = 20
+
+    ### WARNINGS
+    WARN_TRIVIAL_SOLUTION = 67
+    WARN_MAX_ITER = 68
+
+
 
 def foo():
     print("foo!\n")
@@ -65,9 +80,33 @@ def error(status_code: int = 0, value = None):
         case Status.INVALID_X_ZERO:
             raise ValueError(f"Exited with status code {status_code}: X must contain entries other than 0")
 
+        case Status.INVALID_W_NUMERIC:
+            raise ValueError(f"Exited with status code {status_code}: W must be numeric")
+        case Status.INVALID_W_DIMENSION:
+            raise ValueError(f"Exited with status code {status_code}: W must be a vector or D x K matrix, got array of shape {value}")
+        case Status.INVALID_W_EMPTY:
+            raise ValueError(f"Exited with status code {status_code}: W must have D, K > 0, got D = {value[0]}, K = {value[1]}")
+        case Status.INVALID_W_FINITE:
+            raise ValueError(f"Exited with status code {status_code}: W must contain only finite values, got {value} wrong entries")
+
+        case Status.INVALID_XW_ROWS:
+            raise ValueError(f"Exited with status code {status_code}: W must have as many rows as X, got D(W): {value[0]}, D(X): {value[1]}")
+
         case _:
             raise ValueError(f"Unknown status code {status_code}")
-        
+
+
+def warning(status_code: int, value=None):
+    match status_code:
+        case Status.WARN_TRIVIAL_SOLUTION:
+            warnings.warn(f"Warning status code {status_code}: K = {value[0]} >= N = {value[1]}, "
+                          f"returning the trivial exact solution (each sample is its own atom)", stacklevel=3)
+        case Status.WARN_MAX_ITER:
+            warnings.warn(f"Warning status code {status_code}: iteration limit max_iter = {value} reached, "
+                          f"result may not be optimal", stacklevel=3)
+        case _:
+            raise ValueError(f"Unknown status code {status_code}")
+
 
 def check_coder(sparse_coder):
     from .sparse_coding import SPARSE_CODERS
@@ -169,3 +208,63 @@ def valid_nmf_X(X):
         error(Status.INVALID_X_ZERO)
 
     return X
+
+def valid_W(W):
+    try:
+        if np.iscomplexobj(W):
+            raise TypeError
+        
+        W = np.asarray(W, dtype=float)
+
+    except (TypeError, ValueError):
+        error(Status.INVALID_W_NUMERIC)
+
+    if is_vector(W):
+        W = W.reshape(-1, 1)
+    elif not is_matrix(W):
+        error(Status.INVALID_W_DIMENSION, W.shape)
+
+    if W.size == 0:
+        error(Status.INVALID_W_EMPTY, W.shape)
+
+    if not np.isfinite(W).all():
+        error(Status.INVALID_W_FINITE, int((~np.isfinite(W)).sum()))
+
+    return W
+
+def valid_X_W(X, W):
+    X = valid_X(X)
+    W = valid_W(W)
+
+    if W.shape[0] != X.shape[0]:
+        error(Status.INVALID_XW_ROWS, (W.shape[0], X.shape[0]))
+
+    return X, W
+
+def valid_nmf_l0_w_input(X, K, L, tolerance, iterations, update_iterations, epsilon):
+    X = valid_nmf_X(X)
+    L = valid_L(L)
+    K = valid_K(K)
+    tolerance = valid_tolerance(tolerance)
+    iterations = valid_iterations(iterations)
+    update_iterations = valid_update_iterations(update_iterations)
+    epsilon = valid_epsilon(epsilon)
+
+    return X, K, L, tolerance, iterations, update_iterations, epsilon
+
+def valid_nmf_l0_h_input(X, K, L, tolerance, iterations, basis_update_iterations):
+    X = valid_nmf_X(X)
+    K = valid_K(K)
+    L = valid_L(L)
+    tolerance = valid_tolerance(tolerance)
+    iterations = valid_iterations(iterations)
+    basis_update_iterations = valid_update_iterations(basis_update_iterations)
+
+    return X, K, L, tolerance, iterations, basis_update_iterations
+
+def valid_coder_input(X, W, L, tolerance):
+    X, W = valid_X_W(X, W)
+    L = valid_L(L)
+    tolerance = valid_tolerance(tolerance)
+
+    return X, W, L, tolerance

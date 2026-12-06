@@ -1,8 +1,7 @@
 import numpy as np
-from .nnls import nnls, nnls_vector, correct_tentative, default_tolerance
+from .nnls import nnls_vector, correct_tentative, default_tolerance
+from .utils_and_dbg import valid_coder_input, valid_max_iter, warning, Status
 
-# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
-#       DO VIA UTILS & DBG
 
 def snnls_vector(x, W, L, tol=None, max_iter=None):
     W = np.asarray(W, dtype=float)
@@ -22,8 +21,11 @@ def snnls_vector(x, W, L, tol=None, max_iter=None):
 
     a = W.T @ r
 
+    max_iter = valid_max_iter(max_iter)
+
     if max_iter is None:
         max_iter = 3 * K
+
 
     iterations = 0
 
@@ -33,8 +35,8 @@ def snnls_vector(x, W, L, tol=None, max_iter=None):
 
         iterations += 1
 
-        # @TODO : maybe add warning
         if iterations > max_iter:
+            warning(Status.WARN_MAX_ITER, max_iter)
             break
 
         i_star = np.argmax(np.where((Z & ~excluded), a, -np.inf))
@@ -67,18 +69,29 @@ def snnls_vector(x, W, L, tol=None, max_iter=None):
 #   H: K x N
 
 
-def snnls(X, W, L, tol=None):
+def _snnls(X, W, L, tol=None):
     N = X.shape[1]
     K = W.shape[1]
 
     H = np.zeros((K, N))
 
     for column in range(N):
-        x = X[:, column]
-        H[:, column] = snnls_vector(x, W, L, tol)
-
+        H[:, column] = snnls_vector(X[:, column], W, L, tol)
     return H
 
+def snnls(X, W, L, tol=None):
+    X_checked, W, L, tol = valid_coder_input(X, W, L, tol)
+    was_vector = np.ndim(X) == 1
+
+    norms = np.linalg.norm(W, axis = 0)
+    norms[norms == 0] = 1
+
+    H = _snnls(X_checked, (W / norms), L, tol)
+    H = H / norms[:, None]
+
+    if was_vector:
+        return H[:, 0]
+    return H
 
 def rsnnls_vector(x, W, L, tol=None):
     W = np.asarray(W, dtype=float)
@@ -106,7 +119,7 @@ def rsnnls_vector(x, W, L, tol=None):
         h = z
     return h
 
-def rsnnls(X, W, L, tol=None):
+def _rsnnls(X, W, L, tol=None):
     N = X.shape[1]
     K = W.shape[1]
 
@@ -117,7 +130,22 @@ def rsnnls(X, W, L, tol=None):
         H[:, column] = rsnnls_vector(x, W, L, tol)
 
     return H
+
+def rsnnls(X, W, L, tol=None):
+    X_checked, W, L, tol = valid_coder_input(X, W, L, tol)
+    was_vector = np.ndim(X) == 1
+
+    norms = np.linalg.norm(W, axis = 0)
+    norms[norms == 0] = 1
+
+    H = _rsnnls(X_checked, (W / norms), L, tol)
+    H = H / norms[:, None]
+
+    if was_vector:
+        return H[:, 0]
     
+    return H
+
 SPARSE_CODERS = {
     "snnls": snnls,
     "rsnnls": rsnnls

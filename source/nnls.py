@@ -3,7 +3,7 @@
 #      check Kim & Park [30] for more details
 
 import numpy as np
-from . import utils_and_dbg as dbg
+from .utils_and_dbg import valid_X_W, valid_tolerance, valid_max_iter, warning, Status
 
 
 def default_tolerance(x, W):
@@ -31,6 +31,8 @@ def nnls_vector(x, W, tol=None, max_iter=None):
 
     a = W.T @ r
 
+    max_iter = valid_max_iter(max_iter)
+
     if max_iter is None:
         max_iter = 3 * K
 
@@ -42,8 +44,8 @@ def nnls_vector(x, W, tol=None, max_iter=None):
 
         iterations += 1
 
-        # @TODO : maybe add warning
         if iterations > max_iter:
+            warning(Status.WARN_MAX_ITER, max_iter)
             break
 
         i_star = np.argmax(np.where((Z & ~excluded), a, -np.inf))
@@ -96,14 +98,9 @@ def correct_tentative(x, W, h, z, P):
 
     return h, z, P
 
-def nnls(X, W, tol=None):
+def _nnls(X, W, tol=None):
 
     W = np.asarray(W, dtype=float)
-
-    if not dbg.is_matrix(X):
-        if dbg.is_vector(X):
-            return nnls_vector(X, W, tol)
-        dbg.error(dbg.Status.DIMENSION_ERROR)
 
     N = X.shape[1]
     K = W.shape[1]
@@ -113,5 +110,17 @@ def nnls(X, W, tol=None):
     for column in range(N):
         x = X[:, column]
         H[:, column] = nnls_vector(x, W, tol)
+
+    return H
+
+def nnls(X, W, tol=None):
+    X_checked, W = valid_X_W(X, W)
+    was_vector = np.ndim(X) == 1
+    tol = valid_tolerance(tol)
+
+    H = _nnls(X_checked, W, tol)
+
+    if was_vector:
+        return H[:, 0]
 
     return H

@@ -1,6 +1,6 @@
 import numpy as np
-from .utils_and_dbg import error, is_vector, is_matrix, Status, check_W_updates
-from .nnls import nnls
+from .utils_and_dbg import valid_nmf_l0_w_input, check_W_updates
+from .nnls import _nnls
 
 ###################################################################################
 
@@ -33,12 +33,9 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
             coding_update="multiplicative", coding_update_iterations=16, 
             eps=1e-12, seed=None):
 
-    X = np.asarray(X, dtype=float)
-
-    if is_vector(X):
-        X = X.reshape (-1, 1)
-    elif not is_matrix(X):
-        error(Status.DIMENSION_ERROR)
+    X, K, L, tol, iterations, coding_update_iterations, eps  =  valid_nmf_l0_w_input(X, K, L, tol,                      
+                                                                iterations, coding_update_iterations, eps)
+    
     
     D, N = X.shape
 
@@ -50,12 +47,18 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
     
     for _ in range(iterations):
 
-        W = nnls(X.T, H.T, tol).T
+        W = _nnls(X.T, H.T, tol).T
 
         for j in range(K):
             indices = np.argsort(W[:, j])[:n_zero]
             W[indices, j] = 0
         H, W = update_fn(W, X, H, coding_update_iterations, tol=tol, eps=eps)
+
+    norm = np.linalg.norm(W, axis = 0)
+    H[norm == 0] = 0
+    norm[norm == 0] = 1
+    W = W / norm
+    H = H * norm[:, None]
 
     return W, H
 

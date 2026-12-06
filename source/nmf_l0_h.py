@@ -1,6 +1,5 @@
 import numpy as np
-from .utils_and_dbg import check_basis, check_coder, error, is_vector, is_matrix, Status
-
+from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, Status, warning
 ###################################################################################
 
 #####   ALGORITHM 2     #####
@@ -23,24 +22,29 @@ from .utils_and_dbg import check_basis, check_coder, error, is_vector, is_matrix
 #   W: D x K
 #   H: K x N
 
-# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
-#       DO VIA UTILS & DBG
+
 
 def nmf_l0_h(X, K, L, tol=None, 
             sparse_coder="rsnnls", iterations=320, 
             basis_update="multiplicative", basis_update_iterations=16, 
             seed=None):
 
-    X = np.asarray(X, dtype=float)
     rng = np.random.default_rng(seed)
 
-    if is_vector(X):
-        X = X.reshape (-1, 1)
-    elif not is_matrix(X):
-        error(Status.DIMENSION_ERROR)
-
-    D, N = X.shape
+    X, K, L, tol, iterations, basis_update_iterations = valid_nmf_l0_h_input(X, K, L, tol, iterations, basis_update_iterations)
     
+    D, N = X.shape
+
+    if K >= N:
+        warning(Status.WARN_TRIVIAL_SOLUTION, (K, N))
+        norms = np.linalg.norm(X, axis = 0)
+        used = np.flatnonzero(norms > 0)
+        W = np.zeros((D, K))
+        H = np.zeros((K, N))
+        W[:, used] = X[:, used] / norms[used]
+        H[used, used] = norms[used]
+        return W, H
+
     coder_fn = check_coder(sparse_coder)
     update_fn = check_basis(basis_update)
 
