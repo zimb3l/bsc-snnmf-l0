@@ -1,4 +1,4 @@
-from .nnls import _nnls, nnls_vector
+from .nnls import nnls_vector, _nnls_gram
 import numpy as np
 
 def multiplicative(W, X, H, iterations, tol=None, eps=1e-12):
@@ -23,7 +23,7 @@ def ANLS(W, X, H, iterations, tol=None, eps=None):
     N = X.shape[1]
 
     for _ in range(iterations):
-        W = _nnls(X.T, H.T, tol).T
+        W = _nnls_gram(X.T, H.T, tol, H0=W.T).T
 
         for j in range(N):
             S = P[:, j]
@@ -39,7 +39,7 @@ def ANLS_W(W, X, H, iterations=16, tol=None, eps=None):
     mask = W > 0
 
     for k in range(iterations):
-        H = _nnls(X, W, tol)
+        H = _nnls_gram(X, W, tol, H0=H)
 
         if k < iterations - 1:
             for d in range(D):

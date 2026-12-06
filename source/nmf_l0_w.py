@@ -1,6 +1,6 @@
 import numpy as np
 from .utils_and_dbg import valid_nmf_l0_w_input, check_W_updates
-from .nnls import _nnls
+from .nnls import _nnls_gram
 
 ###################################################################################
 
@@ -47,7 +47,7 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
     
     for _ in range(iterations):
 
-        W = _nnls(X.T, H.T, tol).T
+        W = _nnls_gram(X.T, H.T, tol).T
 
         for j in range(K):
             indices = np.argsort(W[:, j])[:n_zero]
