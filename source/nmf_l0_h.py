@@ -35,18 +35,23 @@ def nmf_l0_h(X, K, L, tol=None,
     
     D, N = X.shape
 
+    coder_fn = check_coder(sparse_coder)
+    update_fn = check_basis(basis_update)
+
     if K >= N:
+        
         warning(Status.WARN_TRIVIAL_SOLUTION, (K, N))
+
         norms = np.linalg.norm(X, axis = 0)
         used = np.flatnonzero(norms > 0)
+        
         W = np.zeros((D, K))
         H = np.zeros((K, N))
         W[:, used] = X[:, used] / norms[used]
         H[used, used] = norms[used]
+        
         return W, H
 
-    coder_fn = check_coder(sparse_coder)
-    update_fn = check_basis(basis_update)
 
     # @TODO decide on whether random should be randomly picked or random random (current)
     W = rng.random((D, K))

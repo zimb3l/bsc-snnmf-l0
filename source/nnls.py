@@ -102,7 +102,7 @@ def _solve(G, b, P):
     G_PP = G[np.ix_(P, P)]
     try:
         return np.linalg.solve(G_PP, b[P])
-    except:
+    except np.linalg.LinAlgError:
         return np.linalg.lstsq(G_PP, b[P], rcond=None)[0]
     
 def nnls_gram_vector(G, b, tol, h0=None, max_iter=None):
@@ -113,6 +113,7 @@ def nnls_gram_vector(G, b, tol, h0=None, max_iter=None):
         h = np.zeros(K)
     else:
         h = h0.copy()
+        h[np.diag(G) == 0] = 0
 
     P = h > 0
 
