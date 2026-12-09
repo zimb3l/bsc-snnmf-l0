@@ -27,7 +27,7 @@ from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, Statu
 def nmf_l0_h(X, K, L, tol=None, 
             sparse_coder="rsnnls", iterations=320, 
             basis_update="multiplicative", basis_update_iterations=16, 
-            seed=None):
+            seed=None, callback=None):
 
     rng = np.random.default_rng(seed)
 
@@ -73,6 +73,9 @@ def nmf_l0_h(X, K, L, tol=None,
 
         H = coder_fn(X, W, L, tol)
         H, W = update_fn(W, X, H, basis_update_iterations, tol=tol)
+
+        if callback is not None:
+            callback(i, W, H)
 
     norm = np.linalg.norm(W, axis = 0)
     H[norm == 0] = 0

@@ -31,7 +31,7 @@ from .nnls import _nnls_gram
 
 def nmf_l0_w(X, K, L, tol=None, iterations=320, 
             coding_update="multiplicative", coding_update_iterations=16, 
-            eps=1e-12, seed=None):
+            eps=1e-12, seed=None, callback=None):
 
     X, K, L, tol, iterations, coding_update_iterations, eps  =  valid_nmf_l0_w_input(X, K, L, tol,                      
                                                                 iterations, coding_update_iterations, eps)
@@ -45,7 +45,7 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
     H = rng.random((K, N))
     n_zero = max(D - L, 0)
     
-    for _ in range(iterations):
+    for i in range(iterations):
 
         W = _nnls_gram(X.T, H.T, tol).T
 
@@ -53,6 +53,9 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
             indices = np.argsort(W[:, j])[:n_zero]
             W[indices, j] = 0
         H, W = update_fn(W, X, H, coding_update_iterations, tol=tol, eps=eps)
+
+        if callback is not None:
+            callback(i, W, H)
 
     norm = np.linalg.norm(W, axis = 0)
     H[norm == 0] = 0
