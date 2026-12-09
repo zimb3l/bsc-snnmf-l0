@@ -27,6 +27,7 @@ class Status(IntEnum):
     INVALID_W_EMPTY = 18
     INVALID_W_FINITE = 19
     INVALID_XW_ROWS = 20
+    INVALID_WARM_START = 21
 
     ### WARNINGS
     WARN_TRIVIAL_SOLUTION = 67
@@ -92,6 +93,9 @@ def error(status_code: int = 0, value = None):
         case Status.INVALID_XW_ROWS:
             raise ValueError(f"Exited with status code {status_code}: W must have as many rows as X, got D(W): {value[0]}, D(X): {value[1]}")
 
+        case Status.INVALID_WARM_START:
+            raise ValueError(f"Exited with status code {status_code}: warm_start must be True or False, got {value!r}")
+        
         case _:
             raise ValueError(f"Unknown status code {status_code}")
 
@@ -268,3 +272,8 @@ def valid_coder_input(X, W, L, tolerance):
     tolerance = valid_tolerance(tolerance)
 
     return X, W, L, tolerance
+
+def valid_warm_start(warm_start):
+    if not isinstance(warm_start, (bool, np.bool_)):
+        error(Status.INVALID_WARM_START, warm_start)
+    return bool(warm_start)

@@ -1,5 +1,5 @@
 import numpy as np
-from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, Status, warning
+from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, valid_warm_start, Status, warning
 ###################################################################################
 
 #####   ALGORITHM 2     #####
@@ -27,12 +27,13 @@ from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, Statu
 def nmf_l0_h(X, K, L, tol=None, 
             sparse_coder="rsnnls", iterations=320, 
             basis_update="multiplicative", basis_update_iterations=16, 
-            seed=None, callback=None):
+            seed=None, callback=None, warm_start=True):
 
     rng = np.random.default_rng(seed)
 
     X, K, L, tol, iterations, basis_update_iterations = valid_nmf_l0_h_input(X, K, L, tol, iterations, basis_update_iterations)
-    
+    warm_start = valid_warm_start(warm_start)
+
     D, N = X.shape
 
     coder_fn = check_coder(sparse_coder)
@@ -72,7 +73,7 @@ def nmf_l0_h(X, K, L, tol=None,
         W = W / norm
 
         H = coder_fn(X, W, L, tol)
-        H, W = update_fn(W, X, H, basis_update_iterations, tol=tol)
+        H, W = update_fn(W, X, H, basis_update_iterations, tol=tol, warm_start=warm_start)
 
         if callback is not None:
             callback(i, W, H)

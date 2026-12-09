@@ -1,5 +1,5 @@
 import numpy as np
-from .utils_and_dbg import valid_nmf_l0_w_input, check_W_updates
+from .utils_and_dbg import valid_nmf_l0_w_input, check_W_updates, valid_warm_start
 from .nnls import _nnls_gram
 
 ###################################################################################
@@ -31,11 +31,12 @@ from .nnls import _nnls_gram
 
 def nmf_l0_w(X, K, L, tol=None, iterations=320, 
             coding_update="multiplicative", coding_update_iterations=16, 
-            eps=1e-12, seed=None, callback=None):
+            eps=1e-12, seed=None, callback=None, warm_start=True):
 
     X, K, L, tol, iterations, coding_update_iterations, eps  =  valid_nmf_l0_w_input(X, K, L, tol,                      
                                                                 iterations, coding_update_iterations, eps)
-    
+
+    warm_start = valid_warm_start(warm_start)
     
     D, N = X.shape
 
@@ -52,7 +53,7 @@ def nmf_l0_w(X, K, L, tol=None, iterations=320,
         for j in range(K):
             indices = np.argsort(W[:, j])[:n_zero]
             W[indices, j] = 0
-        H, W = update_fn(W, X, H, coding_update_iterations, tol=tol, eps=eps)
+        H, W = update_fn(W, X, H, coding_update_iterations, tol=tol, eps=eps, warm_start=warm_start)
 
         if callback is not None:
             callback(i, W, H)
