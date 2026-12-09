@@ -58,7 +58,7 @@ def nmf_l0_h(X, K, L, tol=None,
 
     replacement_candidates = np.flatnonzero(np.linalg.norm(X, axis = 0) > 0)
     
-    for _ in range(iterations):
+    for i in range(iterations):
         norm = np.linalg.norm(W, axis = 0)
         dead_atoms = (norm == 0)
         amount_dead = dead_atoms.sum()
