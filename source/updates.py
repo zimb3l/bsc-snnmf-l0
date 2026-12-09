@@ -97,7 +97,7 @@ def ANLS_W(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
                 if tol is None:
                     t = 10 * np.finfo(float).eps * max(N, S.sum()) * row_sum[S].max() * x_max[d]
                 else:
-                    t = None
+                    t = tol
 
                 W[d, :] = 0
                 W[d, S] = nnls_gram_vector(G[np.ix_(S, S)], B[S, d], t, w0)
