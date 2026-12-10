@@ -28,6 +28,7 @@ class Status(IntEnum):
     INVALID_W_FINITE = 19
     INVALID_XW_ROWS = 20
     INVALID_WARM_START = 21
+    INVALID_INIT = 22
 
     ### WARNINGS
     WARN_TRIVIAL_SOLUTION = 67
@@ -95,6 +96,9 @@ def error(status_code: int = 0, value = None):
 
         case Status.INVALID_WARM_START:
             raise ValueError(f"Exited with status code {status_code}: warm_start must be True or False, got {value!r}")
+
+        case Status.INVALID_INIT:
+            raise ValueError(f"Exited with status code {status_code}: Expected one of {INITS}, got {value!r}")
         
         case _:
             raise ValueError(f"Unknown status code {status_code}")
@@ -119,6 +123,13 @@ def check_coder(sparse_coder):
     except KeyError:
         raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
     return coder_fn
+
+INITS = ("random", "data")
+
+def check_init(init):
+    if not isinstance(init, str) or init not in INITS:
+        error(Status.INVALID_INIT, init)
+    return init
     
 def check_basis(basis_update):    
     from .updates import BASIS_UPDATES

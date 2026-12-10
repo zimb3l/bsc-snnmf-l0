@@ -1,5 +1,5 @@
 import numpy as np
-from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, valid_warm_start, Status, warning
+from .utils_and_dbg import check_basis, check_init, INITS, check_coder, valid_nmf_l0_h_input, valid_warm_start, Status, warning
 ###################################################################################
 
 #####   ALGORITHM 2     #####
@@ -27,7 +27,7 @@ from .utils_and_dbg import check_basis, check_coder, valid_nmf_l0_h_input, valid
 def nmf_l0_h(X, K, L, tol=None, 
             sparse_coder="rsnnls", iterations=320, 
             basis_update="multiplicative", basis_update_iterations=16, 
-            seed=None, callback=None, warm_start=True):
+            seed=None, callback=None, warm_start=True, init="random"):
 
     rng = np.random.default_rng(seed)
 
@@ -53,12 +53,14 @@ def nmf_l0_h(X, K, L, tol=None,
         
         return W, H
 
-
-    # @TODO decide on whether random should be randomly picked or random random (current)
-    W = rng.random((D, K))
-
     replacement_candidates = np.flatnonzero(np.linalg.norm(X, axis = 0) > 0)
-    
+
+    if init == "random":
+        W = rng.random((D, K))
+    else:
+        chosen_ones = rng.choice(replacement_candidates, K, replace = K > replacement_candidates.size)
+        W = X[:, chosen_ones]
+
     for i in range(iterations):
         norm = np.linalg.norm(W, axis = 0)
         dead_atoms = (norm == 0)
