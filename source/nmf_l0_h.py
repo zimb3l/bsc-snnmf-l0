@@ -33,6 +33,7 @@ def nmf_l0_h(X, K, L, tol=None,
 
     X, K, L, tol, iterations, basis_update_iterations = valid_nmf_l0_h_input(X, K, L, tol, iterations, basis_update_iterations)
     warm_start = valid_warm_start(warm_start)
+    init = check_init(init)
 
     D, N = X.shape
 
