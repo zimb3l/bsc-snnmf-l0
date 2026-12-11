@@ -235,3 +235,146 @@ def nnls(X, W, tol=None):
         return H[:, 0]
 
     return H
+
+def batch_ls(G, B, P, selected):
+
+    B = B[:, selected]
+    P = P[:, selected]
+    
+    K, n = B.shape
+    z = np.zeros((K, n))
+
+    if n == 0:
+        return z
+
+    sets, inverse, counts = np.unique(P.T, axis=0, return_inverse=True, return_counts=True)
+    order = np.argsort(inverse.ravel(), kind="stable")
+
+    start = 0
+
+    for s in range(sets.shape[0]):
+        members = order[start:start + counts[s]]
+        start += counts[s]
+        S = sets[s]
+
+        if not S.any():
+            continue
+
+        G_SS = G[np.ix_(S, S)]
+        rhs = B[np.ix_(S, members)]
+
+        try:
+            z[np.ix_(S, members)] = np.linalg.solve(G_SS, rhs)
+        except np.linalg.LinAlgError:
+            z[np.ix_(S, members)] = np.linalg.lstsq(G_SS, rhs, rcond=None)[0]
+
+    return z
+
+
+def correct_tentative_gram_batch(G, B, h, z, P, columns):
+    h, z, P = h.copy(), z.copy(), P.copy()
+
+    bad = columns[np.any(P[:, columns] & (z[:, columns] <= 0), axis=0)]
+
+    while bad.size > 0:
+        h_bad, z_bad = h[:, bad], z[:, bad]
+        neg = P[:, bad] & (z_bad <= 0)
+
+        ratios = np.full(h_bad.shape, np.inf)
+        ratios[neg] = h_bad[neg] / (h_bad[neg] - z_bad[neg])
+
+        limit = np.argmin(ratios, axis=0)
+        alpha = ratios[limit, np.arange(bad.size)]
+
+        h_bad = h_bad + alpha * (z_bad - h_bad)
+        h_bad[limit, np.arange(bad.size)] = 0
+
+        h[:, bad] = h_bad
+        P[:, bad] = h_bad > 0
+        z[:, bad] = batch_ls(G, B, P, bad)
+
+        bad = bad[np.any(P[:, bad] & (z[:, bad] <= 0), axis=0)]
+
+    return h, z, P
+
+def nnls_gram_batch(G, B, tol, mask=None, H0=None, max_iter=None):
+
+    K, N = B.shape
+
+    if mask is None:
+        mask = np.ones((K, N), dtype=bool)
+
+    max_iter = valid_max_iter(max_iter)
+
+    if max_iter is None:
+        limit = 3 * mask.sum(axis=0)
+    else:
+        limit = np.full(N, max_iter)
+
+    if H0 is None:
+        h = np.zeros((K, N))
+    else:
+        h = np.where(mask, H0, 0.0)
+
+    h[np.diag(G) == 0, :] = 0
+
+    P = h > 0
+
+    z = np.zeros((K, N))
+    
+    columns = np.flatnonzero(P.any(axis=0))
+
+    z[:, columns] = batch_ls(G, B, P, columns)
+
+    h, z, P = correct_tentative_gram_batch(G, B, h, z, P, columns)
+    Z = ~P
+
+    h[:, columns] = z[:, columns]
+
+    a = B - G @ h
+
+    excluded = np.zeros((K, N), dtype=bool)
+    steps = np.zeros(N, dtype=int)
+    stopped = np.zeros(N, dtype=bool)
+
+    active = np.flatnonzero((mask & Z & ~excluded & (a > tol)).any(axis=0))
+
+    while(active).size > 0:
+        steps[active] += 1
+
+        over = steps[active] > limit[active]
+
+        if over.any():
+
+            stopped[active[over]] = True
+            active = active[~over]
+
+            if active.size == 0:
+                break
+
+        allowed = mask[:, active] & Z[:, active] & ~excluded[:, active]
+        i_star = np.argmax(np.where(allowed, a[:, active], -np.inf), axis=0)
+
+        P[i_star, active] = True
+        z[:, active] = batch_ls(G, B, P, active)
+
+        rejected = z[i_star, active] <= 0
+        P[i_star[rejected], active[rejected]] = False
+        excluded[i_star[rejected], active[rejected]] = True
+
+        accepted = active[~rejected]
+        excluded[:, accepted] = False
+
+        h, z, P = correct_tentative_gram_batch(G, B, h, z, P, columns)
+        Z = ~P
+
+        h[:, accepted] = z[:, accepted]
+        a[:, accepted] = B[:, accepted] - G @ h[:, accepted]
+
+        active = np.flatnonzero((mask & Z & ~excluded & (a > tol)).any(axis=0) & ~stopped)
+
+    if stopped.any():
+        warning(Status.WARN_MAX_ITER, limit[stopped].max())
+
+    return h
+
