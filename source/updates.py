@@ -73,7 +73,7 @@ def ANLS_W_old(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
         else:
             H0 = None
 
-        H = _nnls_gram(X, W, tol, H0)
+        H = _nnls_gram_batch(X, W, tol, H0)
 
         if k < iterations - 1:
 
@@ -119,7 +119,7 @@ def ANLS(W, X, H, iterations, tol=None, eps=None, warm_start=True):
         else:
             H0 = None
 
-        W = _nnls_gram(X.T, H.T, tol, H0).T
+        W = _nnls_gram_batch(X.T, H.T, tol, H0).T
 
         G = W.T @ W
         B = W.T @ X
@@ -156,7 +156,7 @@ def ANLS_W(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
         else:
             H0 = None
 
-        H = _nnls_gram(X, W, tol, H0)
+        H = _nnls_gram_batch(X, W, tol, H0)
 
         if k < iterations - 1:
 
