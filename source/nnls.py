@@ -209,6 +209,17 @@ def _nnls_gram(Y, A, tol=None, H0=None):
 
     return H
 
+def _nnls_gram_batch(Y, A, tol=None, H0=None):
+    G = A.T @ A
+    B = A.T @ Y
+
+    if tol is None:
+        D, K = A.shape
+        tol = 10 * np.finfo(float).eps * max(D, K) * np.linalg.norm(A, 1) * np.abs(Y).max(axis=0)
+
+    h = nnls_gram_batch(G, B, tol, None, H0)
+    return h
+
 def _nnls(X, W, tol=None):
 
     W = np.asarray(W, dtype=float)
@@ -365,7 +376,7 @@ def nnls_gram_batch(G, B, tol, mask=None, H0=None, max_iter=None):
         accepted = active[~rejected]
         excluded[:, accepted] = False
 
-        h, z, P = correct_tentative_gram_batch(G, B, h, z, P, columns)
+        h, z, P = correct_tentative_gram_batch(G, B, h, z, P, accepted)
         Z = ~P
 
         h[:, accepted] = z[:, accepted]
