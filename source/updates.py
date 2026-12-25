@@ -106,11 +106,11 @@ def ANLS_W_old(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
 
 def ANLS(W, X, H, iterations, tol=None, eps=None, warm_start=True):
     H = H.copy()
-    P = H > 0
+    mask = H > 0
     D, N = X.shape
 
     x_max = np.abs(X).max(axis=0)
-    sizes = P.sum(axis=0)                                 
+    sizes = mask.sum(axis=0)                                 
 
     for _ in range(iterations):
 
@@ -127,7 +127,7 @@ def ANLS(W, X, H, iterations, tol=None, eps=None, warm_start=True):
         column_sum = np.abs(W).sum(axis=0)
 
         if tol is None:
-            c_max = np.where(P, column_sum[:, None], 0).max(axis=0)
+            c_max = np.where(mask, column_sum[:, None], 0).max(axis=0)
             t = 10 * np.finfo(float).eps * np.maximum(D, sizes) * c_max * x_max
         else:
             t = tol
@@ -137,7 +137,7 @@ def ANLS(W, X, H, iterations, tol=None, eps=None, warm_start=True):
         else:
             h0 = None
 
-        H = nnls_gram_batch(G, B, t, P, h0)
+        H = nnls_gram_batch(G, B, t, mask, h0)
 
     return H, W
 
@@ -147,7 +147,7 @@ def ANLS_W(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
     mask = W > 0
 
     x_max = np.abs(X).max(axis=1)
-    sizes = mask.sum(axis=1)                                # |S_d| per pixel row; the mask does not change
+    sizes = mask.sum(axis=1)
 
     for k in range(iterations):
 
@@ -166,7 +166,7 @@ def ANLS_W(W, X, H, iterations=16, tol=None, eps=None, warm_start=True):
             row_sum = np.abs(H).sum(axis=1)
 
             if tol is None:
-                r_max = np.where(mask, row_sum[None, :], 0).max(axis=1)        # row_sum[S].max() per row (0 if S is empty)
+                r_max = np.where(mask, row_sum[None, :], 0).max(axis=1)
                 t = 10 * np.finfo(float).eps * np.maximum(N, sizes) * r_max * x_max
             else:
                 t = tol

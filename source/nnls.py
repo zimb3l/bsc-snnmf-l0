@@ -1,6 +1,5 @@
 ### Implements Algorithm 1
-#   -- not yet currently quasi-parallel (fully sequential)
-#      check Kim & Park [30] for more details
+# 
 
 import numpy as np
 from .utils_and_dbg import valid_X_W, valid_tolerance, valid_max_iter, warning, Status
@@ -240,7 +239,7 @@ def nnls(X, W, tol=None):
     was_vector = np.ndim(X) == 1
     tol = valid_tolerance(tol)
 
-    H = _nnls(X_checked, W, tol)
+    H = _nnls_gram_batch(X_checked, W, tol)
 
     if was_vector:
         return H[:, 0]
