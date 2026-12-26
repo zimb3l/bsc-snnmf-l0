@@ -29,6 +29,9 @@ class Status(IntEnum):
     INVALID_XW_ROWS = 20
     INVALID_WARM_START = 21
     INVALID_INIT = 22
+    INVALID_SPARSE_CODER = 23
+    INVALID_BASIS_UPDATE = 24
+    INVALID_CODING_UPDATE = 25
 
     ### WARNINGS
     WARN_TRIVIAL_SOLUTION = 67
@@ -99,6 +102,13 @@ def error(status_code: int = 0, value = None):
 
         case Status.INVALID_INIT:
             raise ValueError(f"Exited with status code {status_code}: Expected one of {INITS}, got {value!r}")
+
+        case Status.INVALID_SPARSE_CODER:
+            raise ValueError(f"Exited with status code {status_code}: unknown sparse coder: {value!r}")
+        case Status.INVALID_BASIS_UPDATE:
+            raise ValueError(f"Exited with status code {status_code}: unknown basis update: {value!r}")
+        case Status.INVALID_CODING_UPDATE:
+            raise ValueError(f"Exited with status code {status_code}: unknown coding update: {value!r}")
         
         case _:
             raise ValueError(f"Unknown status code {status_code}")
@@ -118,11 +128,9 @@ def warning(status_code: int, value=None):
 
 def check_coder(sparse_coder):
     from .sparse_coding import SPARSE_CODERS
-    try:
-        coder_fn = SPARSE_CODERS[sparse_coder]
-    except KeyError:
-        raise ValueError(f"unknown sparse coder: {sparse_coder!r}") from None
-    return coder_fn
+    if not isinstance(sparse_coder, str) or sparse_coder not in SPARSE_CODERS:
+        error(Status.INVALID_SPARSE_CODER, sparse_coder)
+    return SPARSE_CODERS[sparse_coder]
 
 INITS = ("random", "data")
 
@@ -133,19 +141,15 @@ def check_init(init):
     
 def check_basis(basis_update):    
     from .updates import BASIS_UPDATES
-    try:
-        update_fn = BASIS_UPDATES[basis_update]
-    except KeyError:
-        raise ValueError(f"unknown basis update: {basis_update!r}") from None
-    return update_fn
+    if not isinstance(basis_update, str) or basis_update not in BASIS_UPDATES:
+        error(Status.INVALID_BASIS_UPDATE, basis_update)
+    return BASIS_UPDATES[basis_update]
 
 def check_W_updates(W_update):
     from .updates import W_UPDATES
-    try:
-        update_fn = W_UPDATES[W_update]
-    except KeyError:
-        raise ValueError(f"unknown coding update: {W_update!r}") from None
-    return update_fn
+    if not isinstance(W_update, str) or W_update not in W_UPDATES:
+        error(Status.INVALID_CODING_UPDATE, W_update)
+    return W_UPDATES[W_update]
 
 def _is_positive_int(x):
     return not isinstance(x, bool) and isinstance(x, Integral) and x >= 1

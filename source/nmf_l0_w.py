@@ -26,8 +26,6 @@ from .nnls import _nnls_gram_batch
 #   W: D x K
 #   H: K x N
 
-# @TODO ADD INPUT CHECKS FOR L, ITERATIONS, NEGATIVE X, NaN in X
-#       DO VIA UTILS & DBG
 
 def nmf_l0_w(X, K, L, tol=None, iterations=320, 
             coding_update="multiplicative", coding_update_iterations=16, 
